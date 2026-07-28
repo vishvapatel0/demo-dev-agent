@@ -33,6 +33,7 @@ export const searchProducts = (q, options) => {
   return request(`/api/products/search?${params.toString()}`);
 };
 export const getCart = () => request("/api/cart");
+export const getSimilarToCart = () => request("/api/cart/similar");
 export const addToCart = (productId, quantity = 1) =>
   request("/api/cart/items", {
     method: "POST",
