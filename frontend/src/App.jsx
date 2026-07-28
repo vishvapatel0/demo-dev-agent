@@ -247,8 +247,11 @@ export default function App() {
         </div>
       )}
 
-      <div className="section-header">
-        <h2>{category === "all" ? "Featured products" : category}</h2>
+      <div className={`section-header${category === "all" ? " featured" : ""}`}>
+        <div className="section-heading">
+          {category === "all" && <p className="section-eyebrow">✨ Handpicked for you</p>}
+          <h2>{category === "all" ? "Featured products" : category}</h2>
+        </div>
         {status === "ready" && <span className="count">{visibleProducts.length} items</span>}
       </div>
 
