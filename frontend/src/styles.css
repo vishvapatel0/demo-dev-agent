@@ -641,6 +641,20 @@ button.link:hover:not(:disabled) { background: none; color: var(--danger); text-
   font-size: 0.88rem;
 }
 
+/* Similar products (cart) */
+.similar-products {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.similar-products .section-header { padding: 0 0 1rem; }
+.similar-products .section-header h3 { margin: 0; font-size: 1.05rem; letter-spacing: -0.01em; }
+.similar-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
 @media (max-width: 760px) {
   .hero h1 { font-size: 1.5rem; }
   .search { max-width: none; width: 100%; order: 3; }

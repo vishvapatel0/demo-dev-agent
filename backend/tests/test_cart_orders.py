@@ -158,6 +158,62 @@ def test_update_cart_item_beyond_stock_returns_400():
     assert client.get("/api/cart").json()["items"][0]["quantity"] == 2
 
 
+def test_similar_products_empty_when_cart_empty():
+    resp = client.get("/api/cart/similar")
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+def test_similar_products_match_category_of_cart_items():
+    # product 1 (Wireless Mouse) is "electronics"
+    client.post("/api/cart/items", json={"product_id": 1, "quantity": 1})
+    resp = client.get("/api/cart/similar")
+    assert resp.status_code == 200
+    similar = resp.json()
+    assert similar
+    assert all(p["category"] == "electronics" for p in similar)
+
+
+def test_similar_products_excludes_items_already_in_cart():
+    client.post("/api/cart/items", json={"product_id": 1, "quantity": 1})
+    resp = client.get("/api/cart/similar")
+    assert resp.status_code == 200
+    ids = [p["id"] for p in resp.json()]
+    assert 1 not in ids
+
+
+def test_similar_products_covers_all_categories_in_cart():
+    # product 1 is "electronics", product 5 is "audio"
+    client.post("/api/cart/items", json={"product_id": 1, "quantity": 1})
+    client.post("/api/cart/items", json={"product_id": 5, "quantity": 1})
+    resp = client.get("/api/cart/similar")
+    assert resp.status_code == 200
+    categories = {p["category"] for p in resp.json()}
+    assert categories <= {"electronics", "audio"}
+
+
+def test_similar_products_respects_limit():
+    # storage category has 4 other products besides product 8
+    client.post("/api/cart/items", json={"product_id": 8, "quantity": 1})
+    resp = client.get("/api/cart/similar")
+    assert resp.status_code == 200
+    assert len(resp.json()) <= 4
+
+
+def test_similar_products_excludes_out_of_stock_products():
+    from app.store import PRODUCTS
+
+    for product in PRODUCTS:
+        if product["id"] == 2:  # Mechanical Keyboard, "electronics"
+            product["stock"] = 0
+
+    client.post("/api/cart/items", json={"product_id": 1, "quantity": 1})
+    resp = client.get("/api/cart/similar")
+    assert resp.status_code == 200
+    ids = [p["id"] for p in resp.json()]
+    assert 2 not in ids
+
+
 def test_checkout_rejects_when_stock_reduced_after_add_to_cart():
     # simulate stock shrinking between adding to cart and checking out
     from app.store import PRODUCTS

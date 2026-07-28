@@ -11,6 +11,8 @@ SORT_OPTIONS = {
     "price_desc": lambda p: -p["price"],
 }
 
+SIMILAR_PRODUCTS_LIMIT = 4
+
 
 def _filter_and_sort_products(
     products: list,
@@ -120,6 +122,23 @@ def view_cart():
         })
         total += product["price"] * quantity
     return {"items": items, "total": round(total, 2)}
+
+
+@app.get("/api/cart/similar")
+def similar_to_cart():
+    cart_product_ids = set(CART.keys())
+    categories = {
+        product["category"]
+        for product_id in cart_product_ids
+        if (product := _find_product(product_id)) is not None
+    }
+    if not categories:
+        return []
+    similar = [
+        p for p in PRODUCTS
+        if p["category"] in categories and p["id"] not in cart_product_ids and p["stock"] > 0
+    ]
+    return similar[:SIMILAR_PRODUCTS_LIMIT]
 
 
 @app.post("/api/cart/items", status_code=201)

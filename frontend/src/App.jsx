@@ -314,6 +314,7 @@ export default function App() {
           <CartPanel
             cart={cart}
             catalogById={catalogById}
+            cartQuantities={cartQuantities}
             onChanged={refreshCart}
             onClose={() => setCartOpen(false)}
           />

@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { checkout, removeFromCart, updateCartItem } from "../api.js";
+import { checkout, getSimilarToCart, removeFromCart, updateCartItem } from "../api.js";
 import {
   CATEGORY_ICONS,
   FREE_SHIPPING_THRESHOLD,
   SHIPPING_FLAT_FEE,
   TAX_RATE,
 } from "../constants.js";
+import ProductCard from "./ProductCard.jsx";
 
 function OrderSummary({ cart, placing, onCheckout, orderMessage }) {
   const subtotal = cart.total;
@@ -144,10 +145,49 @@ function CartLineItem({ item, product, onChanged, onError }) {
   );
 }
 
-export default function CartPanel({ cart, catalogById, onChanged, onClose }) {
+function SimilarProducts({ products, cartQuantities, onChanged }) {
+  if (products.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="similar-products" aria-label="Similar products">
+      <div className="section-header">
+        <h3>You might also like</h3>
+      </div>
+      <div className="similar-products-grid">
+        {products.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            quantityInCart={cartQuantities.get(product.id) || 0}
+            onAdded={onChanged}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function CartPanel({ cart, catalogById, cartQuantities, onChanged, onClose }) {
   const [orderMessage, setOrderMessage] = useState("");
   const [itemError, setItemError] = useState("");
   const [placing, setPlacing] = useState(false);
+  const [similarProducts, setSimilarProducts] = useState([]);
+
+  useEffect(() => {
+    let stale = false;
+    getSimilarToCart()
+      .then((products) => {
+        if (!stale) setSimilarProducts(products);
+      })
+      .catch(() => {
+        if (!stale) setSimilarProducts([]);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [cart.items]);
 
   const placeOrder = async () => {
     setPlacing(true);
@@ -203,6 +243,12 @@ export default function CartPanel({ cart, catalogById, onChanged, onClose }) {
           {itemError}
         </p>
       )}
+
+      <SimilarProducts
+        products={similarProducts}
+        cartQuantities={cartQuantities}
+        onChanged={onChanged}
+      />
     </section>
   );
 }
